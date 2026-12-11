@@ -49,6 +49,8 @@ paths:
       description: >
         Skapar en ny inkomst för den individ som är knuten till individId och
         registrerar informationsutbyteshändelsen som orsakade ändringen.
+        Periodiseringar skapas separat via
+        /individ/{individId}/inkomst/{inkomstId}/periodisering.
       requestBody:
         required: true
         content:
@@ -361,6 +363,7 @@ components:
         - handelsedatum
         - handelsestatus
         - mottagare
+        - externreferensId
         - uppgiftslamnandeTypId
         - kanaltypId
         - orsak
@@ -381,6 +384,10 @@ components:
           type: string
           format: uuid
           description: Id för mottagaren
+        externreferensId:
+          type: string
+          format: uuid
+          description: Extern referens för händelsen
         uppgiftslamnandeTypId:
           type: string
           format: uuid
@@ -449,15 +456,6 @@ components:
       description: Ny inkomst av tjänst
       allOf:
         - $ref: '#/components/schemas/NyInkomst'
-        - type: object
-          required:
-            - periodiseringar
-          properties:
-            periodiseringar:
-              type: array
-              description: Inkomstens fördelning över perioder
-              items:
-                $ref: '#/components/schemas/NyPeriodisering'
 
     NyInkomstAvKapital:
       description: Ny inkomst av kapital
@@ -494,7 +492,7 @@ components:
       type: object
       description: >
         Fält som ska uppdateras på en inkomst. Fält som utelämnas lämnas oförändrade.
-        periodiseringar gäller endast inkomst av typen TJANST.
+        Periodiseringar hanteras via /individ/{individId}/inkomst/{inkomstId}/periodisering.
       properties:
         belopp:
           type: number
@@ -515,11 +513,6 @@ components:
         beskrivning:
           type: string
           description: Beskrivning av inkomsten
-        periodiseringar:
-          type: array
-          description: Inkomstens fördelning över perioder (endast TJANST)
-          items:
-            $ref: '#/components/schemas/Periodisering'
 
     PatchInkomstRequest:
       type: object
