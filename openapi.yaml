@@ -1,0 +1,566 @@
+openapi: 3.0.3
+info:
+  title: Informationsutbyte API
+  version: 1.0.0
+  description: API för informationsutbyte.
+
+paths:
+  /individ/{id}:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        description: Individens id
+        schema:
+          type: string
+          format: uuid
+    get:
+      tags: [IndividController]
+      operationId: getIndivid
+      summary: Hämta individ
+      description: Hämtar den individ som är knuten till id.
+      responses:
+        '200':
+          description: Individ hämtad OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Individ'
+        '400':
+          description: Bad request (t.ex. felaktigt id)
+        '404':
+          description: Individ hittades inte
+        '500':
+          description: Internt serverfel
+
+  /individ/{individId}/inkomst:
+    parameters:
+      - name: individId
+        in: path
+        required: true
+        description: Individens id
+        schema:
+          type: string
+          format: uuid
+    post:
+      tags: [InkomstController]
+      operationId: postInkomst
+      summary: Skapa inkomst
+      description: >
+        Skapar en ny inkomst för den individ som är knuten till individId och
+        registrerar informationsutbyteshändelsen som orsakade ändringen.
+        Periodiseringar skapas separat via
+        /individ/{individId}/inkomst/{inkomstId}/periodisering.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PostInkomstRequest'
+      responses:
+        '201':
+          description: Inkomst skapad OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Inkomst'
+        '400':
+          description: Bad request (t.ex. felaktigt id eller felaktig request body)
+        '404':
+          description: Individ hittades inte
+        '500':
+          description: Internt serverfel
+
+  /individ/{individId}/inkomst/{inkomstId}:
+    parameters:
+      - name: individId
+        in: path
+        required: true
+        description: Individens id
+        schema:
+          type: string
+          format: uuid
+      - name: inkomstId
+        in: path
+        required: true
+        description: Inkomstens id
+        schema:
+          type: string
+          format: uuid
+    patch:
+      tags: [InkomstController]
+      operationId: patchInkomst
+      summary: Uppdatera inkomst
+      description: >
+        Uppdaterar delar av den inkomst som är knuten till inkomstId och
+        registrerar informationsutbyteshändelsen som orsakade ändringen.
+        Endast de fält som skickas med i inkomst uppdateras.
+        Inkomstens typ kan inte ändras.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchInkomstRequest'
+      responses:
+        '200':
+          description: Inkomst uppdaterad OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Inkomst'
+        '400':
+          description: Bad request (t.ex. felaktigt id eller felaktig request body)
+        '404':
+          description: Individ eller inkomst hittades inte
+        '500':
+          description: Internt serverfel
+
+  /individ/{individId}/inkomst/{inkomstId}/periodisering:
+    parameters:
+      - name: individId
+        in: path
+        required: true
+        description: Individens id
+        schema:
+          type: string
+          format: uuid
+      - name: inkomstId
+        in: path
+        required: true
+        description: Inkomstens id
+        schema:
+          type: string
+          format: uuid
+    post:
+      tags: [PeriodiseringController]
+      operationId: postPeriodisering
+      summary: Skapa periodisering
+      description: >
+        Skapar en ny periodisering för den inkomst som är knuten till inkomstId och
+        registrerar informationsutbyteshändelsen som orsakade ändringen.
+        Periodiseringar kan endast skapas för inkomst av typen TJANST.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PostPeriodiseringRequest'
+      responses:
+        '201':
+          description: Periodisering skapad OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Periodisering'
+        '400':
+          description: Bad request (t.ex. felaktigt id, felaktig request body eller inkomst som inte är av typen TJANST)
+        '404':
+          description: Individ eller inkomst hittades inte
+        '500':
+          description: Internt serverfel
+
+  /individ/{individId}/inkomst/{inkomstId}/periodisering/{periodiseringId}:
+    parameters:
+      - name: individId
+        in: path
+        required: true
+        description: Individens id
+        schema:
+          type: string
+          format: uuid
+      - name: inkomstId
+        in: path
+        required: true
+        description: Inkomstens id
+        schema:
+          type: string
+          format: uuid
+      - name: periodiseringId
+        in: path
+        required: true
+        description: Periodiseringens id
+        schema:
+          type: string
+          format: uuid
+    patch:
+      tags: [PeriodiseringController]
+      operationId: patchPeriodisering
+      summary: Uppdatera periodisering
+      description: >
+        Uppdaterar delar av den periodisering som är knuten till periodiseringId och
+        registrerar informationsutbyteshändelsen som orsakade ändringen.
+        Endast de fält som skickas med i periodisering uppdateras.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchPeriodiseringRequest'
+      responses:
+        '200':
+          description: Periodisering uppdaterad OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Periodisering'
+        '400':
+          description: Bad request (t.ex. felaktigt id eller felaktig request body)
+        '404':
+          description: Individ, inkomst eller periodisering hittades inte
+        '500':
+          description: Internt serverfel
+
+components:
+  schemas:
+    Individ:
+      type: object
+      required:
+        - id
+        - fysiskPerson
+      properties:
+        id:
+          type: string
+          format: uuid
+          description: Unikt id för individen
+        fysiskPerson:
+          $ref: '#/components/schemas/FysiskPerson'
+
+    FysiskPerson:
+      type: object
+      required:
+        - pnr
+        - fornamn
+        - efternamn
+        - kon
+        - inkomster
+      properties:
+        pnr:
+          type: string
+          description: Personnummer
+        fornamn:
+          type: string
+          description: Förnamn
+        efternamn:
+          type: string
+          description: Efternamn
+        kon:
+          type: string
+          description: Kön
+        inkomster:
+          type: array
+          description: Den fysiska personens inkomster
+          items:
+            $ref: '#/components/schemas/Inkomst'
+
+    Inkomst:
+      type: object
+      description: Gemensam bastyp för alla inkomster. Fältet typ avgör vilken subtyp inkomsten är.
+      required:
+        - typ
+        - id
+        - version
+        - belopp
+        - datum
+        - from
+      discriminator:
+        propertyName: typ
+        mapping:
+          TJANST: '#/components/schemas/InkomstAvTjanst'
+          KAPITAL: '#/components/schemas/InkomstAvKapital'
+          NARINGSVERKSAMHET: '#/components/schemas/InkomstAvNaringsverksamhet'
+      properties:
+        typ:
+          type: string
+          enum: [ TJANST, KAPITAL, NARINGSVERKSAMHET ]
+          description: Specificerar vilken typ av inkomst det är
+        id:
+          type: string
+          format: uuid
+          description: Unikt id för inkomsten
+        version:
+          type: integer
+          format: int32
+          description: Inkomstens version
+        belopp:
+          type: number
+          format: double
+          description: Inkomstens belopp
+        datum:
+          type: string
+          format: date
+          description: Datum för inkomsten
+        from:
+          type: string
+          format: date
+          description: Från och med
+        tom:
+          type: string
+          format: date
+          description: Till och med. Saknas om perioden är tillsvidare
+        beskrivning:
+          type: string
+          description: Beskrivning av inkomsten
+
+    InkomstAvTjanst:
+      description: Inkomst av tjänst
+      allOf:
+        - $ref: '#/components/schemas/Inkomst'
+        - type: object
+          required:
+            - periodiseringar
+          properties:
+            periodiseringar:
+              type: array
+              description: Inkomstens fördelning över perioder
+              items:
+                $ref: '#/components/schemas/Periodisering'
+
+    Periodisering:
+      type: object
+      required:
+        - id
+        - version
+        - from
+        - tom
+        - summaForPeriod
+      properties:
+        id:
+          type: string
+          format: uuid
+          description: Unikt id för periodiseringen
+        version:
+          type: integer
+          format: int32
+          description: Periodiseringens version
+        from:
+          type: string
+          format: date
+          description: Från och med
+        tom:
+          type: string
+          format: date
+          description: Till och med
+        summaForPeriod:
+          type: number
+          format: double
+          description: Summa för perioden
+
+    InkomstAvKapital:
+      description: Inkomst av kapital
+      allOf:
+        - $ref: '#/components/schemas/Inkomst'
+
+    InkomstAvNaringsverksamhet:
+      description: Inkomst av näringsverksamhet
+      allOf:
+        - $ref: '#/components/schemas/Inkomst'
+
+    Informationsutbyteshandelse:
+      type: object
+      required:
+        - id
+        - handelsedatum
+        - handelsestatus
+        - mottagare
+        - externreferensId
+        - uppgiftslamnandeTypId
+        - kanaltypId
+        - orsak
+      properties:
+        id:
+          type: string
+          format: uuid
+          description: Händelsens id
+        handelsedatum:
+          type: string
+          format: date-time
+          description: Tidpunkt för händelsen
+        handelsestatus:
+          type: string
+          format: uuid
+          description: Id för händelsens status
+        mottagare:
+          type: string
+          format: uuid
+          description: Id för mottagaren
+        externreferensId:
+          type: string
+          format: uuid
+          description: Extern referens för händelsen
+        uppgiftslamnandeTypId:
+          type: string
+          format: uuid
+          description: Id för typ av uppgiftslämnande
+        kanaltypId:
+          type: string
+          format: uuid
+          description: Id för kanaltyp
+        orsak:
+          type: string
+          description: Orsak till informationsutbytet
+
+    PostInkomstRequest:
+      type: object
+      required:
+        - inkomst
+        - informationsutbyteshandelse
+      properties:
+        inkomst:
+          $ref: '#/components/schemas/NyInkomst'
+        informationsutbyteshandelse:
+          $ref: '#/components/schemas/Informationsutbyteshandelse'
+
+    NyInkomst:
+      type: object
+      description: >
+        En inkomst som ska skapas. id och version sätts av tjänsten.
+        Fältet typ avgör vilken subtyp inkomsten är.
+      required:
+        - typ
+        - belopp
+        - datum
+        - from
+      discriminator:
+        propertyName: typ
+        mapping:
+          TJANST: '#/components/schemas/NyInkomstAvTjanst'
+          KAPITAL: '#/components/schemas/NyInkomstAvKapital'
+          NARINGSVERKSAMHET: '#/components/schemas/NyInkomstAvNaringsverksamhet'
+      properties:
+        typ:
+          type: string
+          enum: [ TJANST, KAPITAL, NARINGSVERKSAMHET ]
+          description: Specificerar vilken typ av inkomst det är
+        belopp:
+          type: number
+          format: double
+          description: Inkomstens belopp
+        datum:
+          type: string
+          format: date
+          description: Datum för inkomsten
+        from:
+          type: string
+          format: date
+          description: Från och med
+        tom:
+          type: string
+          format: date
+          description: Till och med. Saknas om perioden är tillsvidare
+        beskrivning:
+          type: string
+          description: Beskrivning av inkomsten
+
+    NyInkomstAvTjanst:
+      description: Ny inkomst av tjänst
+      allOf:
+        - $ref: '#/components/schemas/NyInkomst'
+
+    NyInkomstAvKapital:
+      description: Ny inkomst av kapital
+      allOf:
+        - $ref: '#/components/schemas/NyInkomst'
+
+    NyInkomstAvNaringsverksamhet:
+      description: Ny inkomst av näringsverksamhet
+      allOf:
+        - $ref: '#/components/schemas/NyInkomst'
+
+    NyPeriodisering:
+      type: object
+      description: En periodisering som ska skapas. id och version sätts av tjänsten.
+      required:
+        - from
+        - tom
+        - summaForPeriod
+      properties:
+        from:
+          type: string
+          format: date
+          description: Från och med
+        tom:
+          type: string
+          format: date
+          description: Till och med
+        summaForPeriod:
+          type: number
+          format: double
+          description: Summa för perioden
+
+    InkomstPatch:
+      type: object
+      description: >
+        Fält som ska uppdateras på en inkomst. Fält som utelämnas lämnas oförändrade.
+        Periodiseringar hanteras via /individ/{individId}/inkomst/{inkomstId}/periodisering.
+      properties:
+        belopp:
+          type: number
+          format: double
+          description: Inkomstens belopp
+        datum:
+          type: string
+          format: date
+          description: Datum för inkomsten
+        from:
+          type: string
+          format: date
+          description: Från och med
+        tom:
+          type: string
+          format: date
+          description: Till och med
+        beskrivning:
+          type: string
+          description: Beskrivning av inkomsten
+
+    PatchInkomstRequest:
+      type: object
+      required:
+        - inkomst
+        - informationsutbyteshandelse
+      properties:
+        inkomst:
+          $ref: '#/components/schemas/InkomstPatch'
+        informationsutbyteshandelse:
+          $ref: '#/components/schemas/Informationsutbyteshandelse'
+
+    PostPeriodiseringRequest:
+      type: object
+      required:
+        - periodisering
+        - informationsutbyteshandelse
+      properties:
+        periodisering:
+          $ref: '#/components/schemas/NyPeriodisering'
+        informationsutbyteshandelse:
+          $ref: '#/components/schemas/Informationsutbyteshandelse'
+
+    PeriodiseringPatch:
+      type: object
+      description: Fält som ska uppdateras på en periodisering. Fält som utelämnas lämnas oförändrade.
+      properties:
+        from:
+          type: string
+          format: date
+          description: Från och med
+        tom:
+          type: string
+          format: date
+          description: Till och med
+        summaForPeriod:
+          type: number
+          format: double
+          description: Summa för perioden
+
+    PatchPeriodiseringRequest:
+      type: object
+      required:
+        - periodisering
+        - informationsutbyteshandelse
+      properties:
+        periodisering:
+          $ref: '#/components/schemas/PeriodiseringPatch'
+        informationsutbyteshandelse:
+          $ref: '#/components/schemas/Informationsutbyteshandelse'
+
