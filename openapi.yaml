@@ -2,7 +2,7 @@ openapi: 3.0.3
 info:
   title: Informationsregistrering API
   version: 1.0.0
-  description: API för informationsutbyte.
+  description: API för Informationsregistrering.
 
 paths:
   /individ/{id}:
